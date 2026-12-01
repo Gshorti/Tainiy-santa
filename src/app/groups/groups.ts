@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { GroupPreview } from './group-preview/group-preview';
 import { GroupPlaceholder } from './group-placeholder/group-placeholder';
 import { GroupsHeader } from './groups-header/groups-header';
@@ -8,7 +8,9 @@ import { Game } from '../api/games/game';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatRipple } from '@angular/material/core';
-import { timeout } from 'rxjs';
+import { interval, timeout } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TypeDateService } from './group-preview/type-date-service';
 
 @Component({
   imports: [GroupPreview, GroupPlaceholder, GroupsHeader, RouterLink, NgTemplateOutlet, MatRipple],
@@ -17,13 +19,17 @@ import { timeout } from 'rxjs';
   templateUrl: './groups.html',
 })
 export class Groups implements OnInit {
+  private destroyRef = inject(DestroyRef);
   private backButton = inject(BackButton);
   private gameService = inject(Game);
+  private typeDateService = inject(TypeDateService);
+  private now = signal(Date.now());
 
   treeLoaded = signal(false);
 
   ngOnInit() {
     this.backButton.hide();
+    interval(1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.now.set(Date.now()));
   }
 
   private groupsResource = rxResource({
@@ -41,8 +47,14 @@ export class Groups implements OnInit {
     this.groupsResource.reload();
   }
 
-  groups = computed(() => this.groupsList().filter((g) => !g.is_ended));
-  endedGroups = computed(() => this.groupsList().filter((g) => g.is_ended));
+  groups = computed(() => {
+    const now = new Date(this.now());
+    return this.groupsList().filter((g) => !this.typeDateService.isGroupEnded(g, now));
+  });
+  endedGroups = computed(() => {
+    const now = new Date(this.now());
+    return this.groupsList().filter((g) => this.typeDateService.isGroupEnded(g, now));
+  });
   haveGroups = computed(() => this.groupsList().length > 0);
   groupCount = computed(() => this.groupsList().length);
 }
