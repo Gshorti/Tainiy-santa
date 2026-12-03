@@ -99,3 +99,19 @@ p, h1, h2, h3, h4, h5, h6, button, a {
   user-select: none;         
 }
 
+
+// Prevent accidental text selection when users long-press non-editable UI.
+body * {
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+// Keep text selection available where users need to edit or copy content.
+input,
+textarea,
+.wishlist-value {
+  -webkit-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
