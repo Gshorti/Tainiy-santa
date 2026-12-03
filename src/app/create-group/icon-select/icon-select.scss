@@ -9,6 +9,7 @@
   border-radius: 16px;
   align-items: center;
   overflow-x: auto; // was "scroll", which always shows scrollbars
+  scroll-behavior: smooth;
 
   .emoji {
     flex-shrink: 0;
