@@ -7,7 +7,7 @@ export class BackButton {
 
   constructor() {
     if (this.tg) {
-      this.tg.BackButton.show();
+      this.backButton = this.tg.BackButton;
     } else {
       console.warn('Telegram WebApp script not detected.');
     }
