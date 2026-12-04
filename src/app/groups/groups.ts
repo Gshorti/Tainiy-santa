@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
 import { GroupPreview } from './group-preview/group-preview';
 import { GroupPlaceholder } from './group-placeholder/group-placeholder';
 import { GroupsHeader } from './groups-header/groups-header';
@@ -8,7 +8,7 @@ import { Game } from '../api/games/game';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatRipple } from '@angular/material/core';
-import { interval, timeout } from 'rxjs';
+import { interval, timeout, timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TypeDateService } from './group-preview/type-date-service';
 
@@ -38,6 +38,18 @@ export class Groups implements OnInit {
 
   isLoading = this.groupsResource.isLoading;
   hasError = computed(() => !this.isLoading() && !!this.groupsResource.error());
+
+  // Retry periodically while the API is unavailable so the page recovers
+  // automatically when the server comes back online.
+  private retryOnError = effect((onCleanup) => {
+    if (!this.hasError()) return;
+
+    const subscription = timer(5000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.groupsResource.reload());
+
+    onCleanup(() => subscription.unsubscribe());
+  });
   // hasError = computed(() => true);
   private groupsList = computed(() =>
     this.groupsResource.hasValue() ? this.groupsResource.value() : [],
