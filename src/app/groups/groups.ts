@@ -36,7 +36,7 @@ export class Groups implements OnInit {
   }
 
   groupsResource = rxResource({
-    stream: () => this.gameService.getGames().pipe(timeout({ each: 8000 })),
+    stream: () => this.gameService.getGames().pipe(timeout({ each: 60000 })),
   });
 
   errorMessage = computed(() => {
